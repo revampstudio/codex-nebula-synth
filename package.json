@@ -1,0 +1,11 @@
+{
+  "name": "nebula-synth",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A zero-dependency single-page static browser synth toy.",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1 || python -m http.server 4173 --bind 127.0.0.1",
+    "smoke": "node scripts/smoke-test.mjs",
+    "test": "npm run smoke"
+  }
+}

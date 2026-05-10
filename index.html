@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060711">
+  <title>Nebula Synth</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060711;
+      --panel: rgba(11, 14, 28, 0.64);
+      --panel-strong: rgba(11, 14, 28, 0.82);
+      --line: rgba(255, 255, 255, 0.16);
+      --text: #f7fbff;
+      --muted: #aab8d5;
+      --accent: #67f6d1;
+      --accent-2: #b76cff;
+      --shadow: rgba(0, 0, 0, 0.35);
+      font-family:
+        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      touch-action: none;
+      user-select: none;
+    }
+
+    #nebula {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      background: radial-gradient(circle at 50% 45%, #141735 0%, #070915 52%, #02030a 100%);
+    }
+
+    .shell {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      max-width: min(540px, 74vw);
+      text-shadow: 0 14px 30px var(--shadow);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.25rem, 7.5vw, 5.6rem);
+      line-height: 0.9;
+      letter-spacing: 0;
+      font-weight: 850;
+    }
+
+    .subtitle {
+      width: min(460px, 90vw);
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: clamp(0.9rem, 1.5vw, 1rem);
+      line-height: 1.5;
+    }
+
+    .controls,
+    .readout,
+    .help {
+      pointer-events: auto;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 18px 60px var(--shadow);
+      backdrop-filter: blur(18px) saturate(130%);
+      -webkit-backdrop-filter: blur(18px) saturate(130%);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      width: min(430px, 45vw);
+      padding: 8px;
+      border-radius: 16px;
+    }
+
+    button {
+      min-height: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 0 14px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 720;
+      letter-spacing: 0;
+      cursor: pointer;
+      transition:
+        transform 160ms ease,
+        border-color 160ms ease,
+        background 160ms ease,
+        box-shadow 160ms ease;
+    }
+
+    button:hover,
+    button:focus-visible {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.36);
+      background: rgba(255, 255, 255, 0.13);
+      outline: none;
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .primary {
+      color: #041217;
+      border-color: rgba(255, 255, 255, 0.38);
+      background: linear-gradient(135deg, var(--accent), #f9ff8d);
+      box-shadow: 0 0 32px color-mix(in srgb, var(--accent) 36%, transparent);
+    }
+
+    .readout {
+      align-self: end;
+      justify-self: start;
+      width: min(380px, 94vw);
+      padding: 12px;
+      border-radius: 16px;
+    }
+
+    .meter {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .meter-track {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .meter-fill {
+      width: 36%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 0.74rem;
+      white-space: nowrap;
+    }
+
+    .help {
+      align-self: end;
+      justify-self: end;
+      max-width: min(520px, 94vw);
+      padding: 12px 14px;
+      border-radius: 16px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    kbd {
+      display: inline-block;
+      min-width: 1.6em;
+      margin: 0 0.08em;
+      padding: 0.1em 0.38em;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-bottom-color: rgba(255, 255, 255, 0.38);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 0.9em;
+      text-align: center;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 760px) {
+      html,
+      body {
+        overflow: hidden;
+      }
+
+      .shell {
+        grid-template-rows: auto 1fr auto auto;
+        gap: 10px;
+        padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      }
+
+      header {
+        display: grid;
+        gap: 10px;
+      }
+
+      .brand {
+        max-width: 100%;
+      }
+
+      h1 {
+        font-size: clamp(2.25rem, 15vw, 4.35rem);
+      }
+
+      .subtitle {
+        width: min(100%, 430px);
+        margin-top: 8px;
+      }
+
+      .controls {
+        justify-content: stretch;
+        width: 100%;
+        border-radius: 14px;
+      }
+
+      .controls button {
+        flex: 1 1 120px;
+      }
+
+      .readout,
+      .help {
+        justify-self: stretch;
+        width: 100%;
+      }
+
+      .help {
+        font-size: 0.72rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="nebula" aria-label="Interactive animated nebula synthesizer visualizer"></canvas>
+
+  <main class="shell" aria-live="polite">
+    <header>
+      <section class="brand" aria-labelledby="title">
+        <h1 id="title">Nebula Synth</h1>
+        <p class="subtitle">
+          Paint gravity wells through a living starfield. Touch, drag, or click to fold light into tone.
+        </p>
+      </section>
+
+      <nav class="controls" aria-label="Nebula controls">
+        <button id="audioButton" class="primary" type="button">Start Audio</button>
+        <button id="paletteButton" type="button">Palette: Aurora</button>
+        <button id="pauseButton" type="button">Pause</button>
+      </nav>
+    </header>
+
+    <section class="readout" aria-label="Synth status">
+      <div class="meter">
+        <span>Flux</span>
+        <div class="meter-track" aria-hidden="true">
+          <div id="meterFill" class="meter-fill"></div>
+        </div>
+        <span id="fluxValue">36%</span>
+      </div>
+      <div class="chips">
+        <span id="paletteChip" class="chip">Aurora drift</span>
+        <span id="audioChip" class="chip">Audio idle</span>
+        <span id="stateChip" class="chip">Live field</span>
+      </div>
+    </section>
+
+    <section class="help" aria-label="Keyboard shortcuts">
+      Drag for particles and ripples. Keys: <kbd>P</kbd> palette, <kbd>Space</kbd> pause,
+      <kbd>R</kbd> burst, <kbd>A</kbd> audio.
+    </section>
+  </main>
+
+  <p class="sr-only" id="status">Nebula Synth ready.</p>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("nebula");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const audioButton = document.getElementById("audioButton");
+      const paletteButton = document.getElementById("paletteButton");
+      const pauseButton = document.getElementById("pauseButton");
+      const meterFill = document.getElementById("meterFill");
+      const fluxValue = document.getElementById("fluxValue");
+      const paletteChip = document.getElementById("paletteChip");
+      const audioChip = document.getElementById("audioChip");
+      const stateChip = document.getElementById("stateChip");
+      const statusText = document.getElementById("status");
+
+      const palettes = [
+        {
+          name: "Aurora",
+          chip: "Aurora drift",
+          bg: ["#050815", "#0b1234", "#101746"],
+          nebula: ["#67f6d1", "#7c5cff", "#f9ff8d", "#ff6aa9"],
+          stars: ["#ffffff", "#b6fff1", "#d4c7ff"]
+        },
+        {
+          name: "Solar",
+          chip: "Solar bloom",
+          bg: ["#090508", "#241018", "#3a1610"],
+          nebula: ["#ffb84d", "#ff4f81", "#ffef8a", "#7cf7ff"],
+          stars: ["#fff7cf", "#ffd8a8", "#ffffff"]
+        },
+        {
+          name: "Glacier",
+          chip: "Glacier pulse",
+          bg: ["#030913", "#071b28", "#093a4d"],
+          nebula: ["#92f7ff", "#4ca7ff", "#d8f8ff", "#70ff9f"],
+          stars: ["#ffffff", "#ccf7ff", "#a6d8ff"]
+        },
+        {
+          name: "Violet",
+          chip: "Violet storm",
+          bg: ["#090413", "#180b38", "#2b1152"],
+          nebula: ["#c26cff", "#ff6bd6", "#68fff0", "#f6ff93"],
+          stars: ["#ffffff", "#f0d6ff", "#c4fbff"]
+        }
+      ];
+
+      const TAU = Math.PI * 2;
+      const pointer = {
+        x: 0.5,
+        y: 0.5,
+        px: 0.5,
+        py: 0.5,
+        active: false,
+        idle: 0
+      };
+
+      const state = {
+        dpr: 1,
+        width: 1,
+        height: 1,
+        paused: false,
+        palette: 0,
+        flux: 0.36,
+        targetFlux: 0.36,
+        lastTime: 0,
+        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      };
+
+      const stars = [];
+      const clouds = [];
+      const particles = [];
+      const ripples = [];
+      let synth = null;
+
+      function randomRange(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace("#", "");
+        const value = parseInt(clean, 16);
+        return {
+          r: (value >> 16) & 255,
+          g: (value >> 8) & 255,
+          b: value & 255
+        };
+      }
+
+      function rgba(hex, alpha) {
+        const color = hexToRgb(hex);
+        return `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})`;
+      }
+
+      function resize() {
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        canvas.style.width = `${state.width}px`;
+        canvas.style.height = `${state.height}px`;
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        seedField();
+      }
+
+      function seedField() {
+        const area = state.width * state.height;
+        const starCount = clamp(Math.round(area / 2400), 180, 620);
+        const cloudCount = clamp(Math.round(area / 38000), 18, 48);
+
+        stars.length = 0;
+        for (let i = 0; i < starCount; i += 1) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random(),
+            z: randomRange(0.25, 1),
+            size: randomRange(0.35, 1.8),
+            twinkle: randomRange(0, TAU),
+            drift: randomRange(-0.15, 0.15)
+          });
+        }
+
+        clouds.length = 0;
+        for (let i = 0; i < cloudCount; i += 1) {
+          clouds.push({
+            x: randomRange(-0.12, 1.12),
+            y: randomRange(-0.08, 1.08),
+            radius: randomRange(120, Math.min(430, Math.max(state.width, state.height) * 0.42)),
+            phase: randomRange(0, TAU),
+            speed: randomRange(0.025, 0.09),
+            color: i % 4,
+            alpha: randomRange(0.05, 0.16)
+          });
+        }
+      }
+
+      function setCssPalette() {
+        const palette = palettes[state.palette];
+        document.documentElement.style.setProperty("--bg", palette.bg[0]);
+        document.documentElement.style.setProperty("--accent", palette.nebula[0]);
+        document.documentElement.style.setProperty("--accent-2", palette.nebula[1]);
+        paletteButton.textContent = `Palette: ${palette.name}`;
+        paletteChip.textContent = palette.chip;
+      }
+
+      function cyclePalette() {
+        state.palette = (state.palette + 1) % palettes.length;
+        setCssPalette();
+        announce(`Palette changed to ${palettes[state.palette].name}.`);
+        spawnBurst(state.width * pointer.x, state.height * pointer.y, 0.85);
+      }
+
+      function togglePause() {
+        state.paused = !state.paused;
+        pauseButton.textContent = state.paused ? "Resume" : "Pause";
+        stateChip.textContent = state.paused ? "Paused" : "Live field";
+        announce(state.paused ? "Animation paused." : "Animation resumed.");
+      }
+
+      function announce(message) {
+        statusText.textContent = message;
+      }
+
+      function spawnBurst(x, y, force = 1) {
+        const palette = palettes[state.palette];
+        const particleCount = Math.round(18 + force * 42);
+        const rippleColor = palette.nebula[Math.floor(Math.random() * palette.nebula.length)];
+
+        ripples.push({
+          x,
+          y,
+          age: 0,
+          life: 0.9 + force * 0.55,
+          radius: 8 + force * 10,
+          color: rippleColor
+        });
+
+        for (let i = 0; i < particleCount; i += 1) {
+          const angle = Math.random() * TAU;
+          const speed = randomRange(90, 440) * (0.35 + force);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            age: 0,
+            life: randomRange(0.65, 1.55),
+            size: randomRange(1.1, 3.7) * (0.7 + force * 0.45),
+            color: palette.nebula[i % palette.nebula.length],
+            spin: randomRange(-5, 5)
+          });
+        }
+
+        if (particles.length > 740) {
+          particles.splice(0, particles.length - 740);
+        }
+
+        state.targetFlux = clamp(state.targetFlux + 0.14 * force, 0.18, 1);
+        if (synth && synth.started) {
+          synth.play(x / state.width, y / state.height, force);
+        }
+      }
+
+      function handlePointerMove(event) {
+        pointer.px = pointer.x;
+        pointer.py = pointer.y;
+        pointer.x = clamp(event.clientX / state.width, 0, 1);
+        pointer.y = clamp(event.clientY / state.height, 0, 1);
+        pointer.idle = 0;
+
+        if (pointer.active) {
+          const distance = Math.hypot(pointer.x - pointer.px, pointer.y - pointer.py);
+          if (distance > 0.006) {
+            spawnBurst(event.clientX, event.clientY, clamp(distance * 8, 0.12, 0.7));
+          }
+        }
+      }
+
+      function handlePointerDown(event) {
+        pointer.active = true;
+        handlePointerMove(event);
+        spawnBurst(event.clientX, event.clientY, 1);
+      }
+
+      function handlePointerUp() {
+        pointer.active = false;
+      }
+
+      class NebulaAudio {
+        constructor() {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.context = new AudioContext();
+          this.started = false;
+          this.master = this.context.createGain();
+          this.master.gain.value = 0.72;
+
+          this.filter = this.context.createBiquadFilter();
+          this.filter.type = "lowpass";
+          this.filter.frequency.value = 980;
+          this.filter.Q.value = 0.8;
+
+          this.delay = this.context.createDelay(0.55);
+          this.delay.delayTime.value = 0.28;
+
+          this.feedback = this.context.createGain();
+          this.feedback.gain.value = 0.23;
+
+          this.delay.connect(this.feedback);
+          this.feedback.connect(this.delay);
+          this.filter.connect(this.delay);
+          this.filter.connect(this.master);
+          this.delay.connect(this.master);
+          this.master.connect(this.context.destination);
+        }
+
+        async start() {
+          if (this.context.state === "suspended") {
+            await this.context.resume();
+          }
+          this.started = true;
+          audioButton.textContent = "Audio On";
+          audioChip.textContent = "Audio armed";
+        }
+
+        play(x, y, force) {
+          const now = this.context.currentTime;
+          const scale = [0, 3, 5, 7, 10, 12, 15];
+          const base = 110 + state.palette * 22;
+          const note = scale[Math.floor(clamp(x, 0, 0.999) * scale.length)];
+          const octave = 1 + Math.floor((1 - y) * 3);
+          const frequency = base * Math.pow(2, (note + octave * 12) / 12);
+
+          const osc = this.context.createOscillator();
+          const shimmer = this.context.createOscillator();
+          const gain = this.context.createGain();
+          const pan = this.context.createStereoPanner();
+
+          osc.type = force > 0.75 ? "triangle" : "sine";
+          shimmer.type = "sine";
+          osc.frequency.setValueAtTime(frequency, now);
+          shimmer.frequency.setValueAtTime(frequency * 2.01, now);
+          shimmer.detune.setValueAtTime(randomRange(-8, 8), now);
+
+          pan.pan.value = x * 2 - 1;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.035 + force * 0.085, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42 + force * 0.34);
+
+          this.filter.frequency.cancelScheduledValues(now);
+          this.filter.frequency.setTargetAtTime(700 + force * 2400 + (1 - y) * 900, now, 0.08);
+
+          osc.connect(gain);
+          shimmer.connect(gain);
+          gain.connect(pan);
+          pan.connect(this.filter);
+          osc.start(now);
+          shimmer.start(now);
+          osc.stop(now + 1.1);
+          shimmer.stop(now + 1.1);
+        }
+      }
+
+      async function toggleAudio() {
+        if (!("AudioContext" in window || "webkitAudioContext" in window)) {
+          audioButton.textContent = "Audio Unsupported";
+          audioChip.textContent = "No Web Audio";
+          return;
+        }
+
+        if (!synth) {
+          synth = new NebulaAudio();
+        }
+        await synth.start();
+        spawnBurst(state.width * pointer.x, state.height * pointer.y, 0.9);
+        announce("Audio started.");
+      }
+
+      function drawBackground(time) {
+        const palette = palettes[state.palette];
+        const bg = ctx.createRadialGradient(
+          state.width * (0.48 + Math.sin(time * 0.00008) * 0.08),
+          state.height * (0.45 + Math.cos(time * 0.00007) * 0.06),
+          0,
+          state.width * 0.5,
+          state.height * 0.52,
+          Math.max(state.width, state.height) * 0.84
+        );
+        bg.addColorStop(0, palette.bg[2]);
+        bg.addColorStop(0.42, palette.bg[1]);
+        bg.addColorStop(1, palette.bg[0]);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+
+      function drawClouds(time, dt) {
+        const palette = palettes[state.palette];
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const cloud of clouds) {
+          const wobble = state.reducedMotion ? 0 : time * 0.0001 * cloud.speed;
+          const pullX = (pointer.x - 0.5) * 36 * cloud.speed;
+          const pullY = (pointer.y - 0.5) * 28 * cloud.speed;
+          const x = cloud.x * state.width + Math.sin(cloud.phase + wobble * 14) * 72 + pullX;
+          const y = cloud.y * state.height + Math.cos(cloud.phase * 1.4 + wobble * 11) * 54 + pullY;
+          const radius = cloud.radius * (0.75 + state.flux * 0.42);
+          const color = palette.nebula[cloud.color % palette.nebula.length];
+          const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+          gradient.addColorStop(0, rgba(color, cloud.alpha + state.flux * 0.06));
+          gradient.addColorStop(0.34, rgba(color, cloud.alpha * 0.62));
+          gradient.addColorStop(1, rgba(color, 0));
+          ctx.fillStyle = gradient;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, TAU);
+          ctx.fill();
+        }
+
+        const coreX = state.width * (0.5 + (pointer.x - 0.5) * 0.16);
+        const coreY = state.height * (0.52 + (pointer.y - 0.5) * 0.12);
+        const coreRadius = Math.min(state.width, state.height) * (0.22 + state.flux * 0.12);
+        const core = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, coreRadius);
+        core.addColorStop(0, rgba(palette.nebula[2], 0.34));
+        core.addColorStop(0.2, rgba(palette.nebula[0], 0.18));
+        core.addColorStop(0.7, rgba(palette.nebula[1], 0.055));
+        core.addColorStop(1, rgba(palette.nebula[1], 0));
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(coreX, coreY, coreRadius, 0, TAU);
+        ctx.fill();
+
+        ctx.restore();
+
+        if (!state.paused) {
+          state.targetFlux = clamp(state.targetFlux - dt * 0.025, 0.22, 1);
+        }
+      }
+
+      function drawStars(time, dt) {
+        const palette = palettes[state.palette];
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+
+        for (const star of stars) {
+          if (!state.paused && !state.reducedMotion) {
+            star.y += (0.002 + star.z * 0.006 + state.flux * 0.003) * dt;
+            star.x += star.drift * 0.0005 * dt + (pointer.x - 0.5) * 0.00018 * star.z * dt;
+            if (star.y > 1.04) star.y = -0.04;
+            if (star.x > 1.04) star.x = -0.04;
+            if (star.x < -0.04) star.x = 1.04;
+          }
+
+          const x = star.x * state.width + (pointer.x - 0.5) * star.z * 28;
+          const y = star.y * state.height + (pointer.y - 0.5) * star.z * 20;
+          const twinkle = 0.55 + Math.sin(time * 0.0015 + star.twinkle) * 0.34;
+          const alpha = clamp((0.32 + star.z * 0.7) * twinkle, 0.18, 1);
+          const size = star.size * (0.8 + star.z * 1.4);
+          ctx.fillStyle = rgba(palette.stars[Math.floor(star.z * palette.stars.length) % palette.stars.length], alpha);
+          ctx.beginPath();
+          ctx.arc(x, y, size, 0, TAU);
+          ctx.fill();
+
+          if (star.z > 0.86) {
+            ctx.globalAlpha = alpha * 0.24;
+            ctx.fillRect(x - size * 4, y - 0.35, size * 8, 0.7);
+            ctx.fillRect(x - 0.35, y - size * 4, 0.7, size * 8);
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawRipples(dt) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = ripples.length - 1; i >= 0; i -= 1) {
+          const ripple = ripples[i];
+          if (!state.paused) ripple.age += dt;
+          const t = ripple.age / ripple.life;
+          if (t >= 1) {
+            ripples.splice(i, 1);
+            continue;
+          }
+
+          const radius = ripple.radius + t * (160 + state.flux * 160);
+          const alpha = (1 - t) * 0.55;
+          ctx.strokeStyle = rgba(ripple.color, alpha);
+          ctx.lineWidth = 1.5 + (1 - t) * 5;
+          ctx.beginPath();
+          ctx.arc(ripple.x, ripple.y, radius, 0, TAU);
+          ctx.stroke();
+
+          ctx.strokeStyle = rgba(ripple.color, alpha * 0.35);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(ripple.x, ripple.y, radius * 0.58, 0, TAU);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawParticles(dt) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = particles.length - 1; i >= 0; i -= 1) {
+          const particle = particles[i];
+          if (!state.paused) {
+            particle.age += dt;
+            const pullX = (pointer.x * state.width - particle.x) * 0.28 * dt;
+            const pullY = (pointer.y * state.height - particle.y) * 0.28 * dt;
+            particle.vx += pullX;
+            particle.vy += pullY;
+            particle.vx *= 0.985;
+            particle.vy *= 0.985;
+            particle.x += particle.vx * dt;
+            particle.y += particle.vy * dt;
+          }
+
+          const t = particle.age / particle.life;
+          if (t >= 1) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          const alpha = (1 - t) * 0.78;
+          const size = particle.size * (1 + t * 1.4);
+          const tailX = particle.x - particle.vx * 0.028;
+          const tailY = particle.y - particle.vy * 0.028;
+          const gradient = ctx.createLinearGradient(particle.x, particle.y, tailX, tailY);
+          gradient.addColorStop(0, rgba(particle.color, alpha));
+          gradient.addColorStop(1, rgba(particle.color, 0));
+          ctx.strokeStyle = gradient;
+          ctx.lineWidth = size;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(particle.x, particle.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+
+          ctx.fillStyle = rgba(particle.color, alpha);
+          ctx.beginPath();
+          ctx.arc(particle.x, particle.y, size * 0.48, 0, TAU);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawWaveform(time) {
+        const palette = palettes[state.palette];
+        const y = state.height - Math.min(86, state.height * 0.12);
+        const amplitude = 18 + state.flux * 28;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = rgba(palette.nebula[0], 0.34);
+        ctx.beginPath();
+        for (let x = 0; x <= state.width; x += 8) {
+          const n = Math.sin(x * 0.018 + time * 0.002) * Math.cos(x * 0.006 + time * 0.0012);
+          const py = y + n * amplitude + Math.sin((x / state.width + pointer.x) * TAU) * 8;
+          if (x === 0) ctx.moveTo(x, py);
+          else ctx.lineTo(x, py);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = rgba(palette.nebula[2], 0.18);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= state.width; x += 10) {
+          const n = Math.sin(x * 0.024 - time * 0.0013) * Math.sin(x * 0.011 + time * 0.001);
+          const py = y + n * amplitude * 0.62 - 18;
+          if (x === 0) ctx.moveTo(x, py);
+          else ctx.lineTo(x, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function updateUi() {
+        state.flux += (state.targetFlux - state.flux) * 0.065;
+        const value = Math.round(state.flux * 100);
+        meterFill.style.width = `${clamp(value, 0, 100)}%`;
+        fluxValue.textContent = `${value}%`;
+      }
+
+      function animate(time) {
+        const rawDt = state.lastTime ? (time - state.lastTime) / 1000 : 0.016;
+        const dt = clamp(rawDt, 0.001, 0.04);
+        state.lastTime = time;
+
+        if (!state.paused) {
+          pointer.idle += dt;
+          if (!pointer.active && pointer.idle > 3.2 && Math.random() < 0.012) {
+            const x = randomRange(state.width * 0.18, state.width * 0.82);
+            const y = randomRange(state.height * 0.18, state.height * 0.78);
+            spawnBurst(x, y, randomRange(0.18, 0.42));
+          }
+        }
+
+        drawBackground(time);
+        drawClouds(time, dt);
+        drawStars(time, dt);
+        drawRipples(dt);
+        drawParticles(dt);
+        drawWaveform(time);
+        updateUi();
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener("resize", resize, { passive: true });
+      canvas.addEventListener("pointerdown", handlePointerDown);
+      canvas.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
+      window.addEventListener("pointercancel", handlePointerUp);
+
+      audioButton.addEventListener("click", () => {
+        toggleAudio().catch(() => {
+          audioButton.textContent = "Audio Blocked";
+          audioChip.textContent = "Audio unavailable";
+        });
+      });
+      paletteButton.addEventListener("click", cyclePalette);
+      pauseButton.addEventListener("click", togglePause);
+
+      window.addEventListener("keydown", (event) => {
+        if (event.repeat || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+          return;
+        }
+
+        const key = event.key.toLowerCase();
+        if (key === "p") {
+          cyclePalette();
+        } else if (key === " " || key === "spacebar") {
+          event.preventDefault();
+          togglePause();
+        } else if (key === "r") {
+          spawnBurst(state.width * randomRange(0.22, 0.78), state.height * randomRange(0.22, 0.78), 1.1);
+        } else if (key === "a") {
+          toggleAudio().catch(() => {});
+        }
+      });
+
+      setCssPalette();
+      resize();
+      spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.52, 0.7);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
